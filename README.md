@@ -1,123 +1,155 @@
-# Client–Server Communication System  
-**Python Socket Programming Project**
+# ● biscuit music player
+
+Ad-free, account-aware music streaming for Android via Termux.
+No YouTube app. No ads. No Spotify. Just your music.
 
 ---
 
-## Overview
-This project is a **client–server communication system** implemented in **Python using TCP sockets**.  
-It demonstrates the fundamentals of **network programming**, **concurrent connections**, and **real-time message exchange** between multiple clients and a central server.
+## What it does
 
-The system allows multiple clients to connect to a server, register with a username, and exchange messages in real time through a shared communication channel.
-
----
-
-## Architecture
-The project follows a classic **client–server model**:
-
-- A **central server** listens for incoming connections
-- Multiple **clients** connect to the server over TCP
-- Each client communicates through a persistent socket connection
-- Messages are broadcast to all connected clients except the sender
-
-Concurrency is achieved using **multithreading**, allowing the server to handle multiple clients simultaneously.
+- Streams audio-only from YouTube / YouTube Music (no video = way faster)
+- Auto-builds an infinite queue from your liked songs, watch history, and recommendations
+- Keeps playing when your screen is off
+- Car-friendly web UI: big buttons, orange & black, works one-handed
+- Search from any device on your network
 
 ---
 
-## Server Description
-The server:
-- Listens on a configurable TCP port
-- Accepts incoming client connections
-- Registers each client with a username
-- Handles each client in a dedicated thread
-- Broadcasts received messages to all other connected clients
-- Safely removes disconnected clients
+## Install & Run
 
-The server maintains an internal mapping between sockets and usernames to correctly identify message senders.
+### 1 — Install Termux
 
----
+Get Termux from **F-Droid** (not the Play Store version, it's outdated): https://f-droid.org/packages/com.termux/
 
-## Client Description
-The client:
-- Connects to a specified server port
-- Sends a username upon connection
-- Uses a background thread to receive messages asynchronously
-- Allows real-time message sending via terminal input
-- Supports clean exit and connection termination
+Also install **Termux:API** from F-Droid (needed for wake lock): https://f-droid.org/packages/com.termux.api/
 
-This design ensures incoming messages do not block user input.
+### 2 — Open Termux and run:
 
----
+```
+pkg update -y
+pkg install python mpv git termux-api -y
+```
 
-## Features
-- TCP-based client–server communication  
-- Multi-client support  
-- Multithreaded server architecture  
-- Asynchronous message receiving on the client side  
-- Username-based message identification  
-- Real-time message broadcasting  
-- Graceful handling of client disconnects  
+### 3 — Clone the project
 
----
+```
+git clone https://github.com/B15cu1t/Phone_Music_Player
+cd Phone_Music_Player
+```
 
-## Technologies Used
-- **Python**
-- **socket** – Low-level network communication
-- **threading** – Concurrent client handling
-- **TCP/IP** – Reliable transport protocol
-- **Terminal-based I/O**
+### 4 — Run setup (first time only)
 
----
+```
+python setup.py
+```
 
-## Educational Goals
-Through this project, I gained hands-on experience with:
-- Client–server networking models
-- TCP socket communication
-- Multithreaded application design
-- Synchronization of concurrent connections
-- Real-time data exchange
-- Error handling in networked systems
+This will:
+- Install Python deps (flask, yt-dlp, ytmusicapi)
+- Walk you through YouTube Music login (OAuth — opens a browser link)
+- Save your credentials to `oauth.json`
 
-This project strengthened my understanding of **how networked applications operate at a low level**, without relying on high-level frameworks.
+> **Without login**: the player still works using YouTube search,
+> but won't have your liked songs or personal recommendations.
+
+### 5 — Start the player
+
+```
+python server.py
+```
+
+Then open **http://127.0.0.1:5000** in your phone browser.
+
+### Make it an "app" (Add to Home Screen)
+
+- Chrome/Firefox: tap the three-dot menu → "Add to Home Screen"
+- It'll show as a full-screen app with no browser chrome
 
 ---
 
-## Limitations
-- Communication is unencrypted (plain TCP)
-- No authentication beyond username input
-- No message persistence
-- Local network usage by default
+## Use from your car
 
-These limitations are intentional and align with the project’s educational focus.
+1. Connect phone to car via Bluetooth or aux
+2. Open the Biscuit app (home screen shortcut)
+3. Tap play — queue builds automatically
+4. Lock your screen — music keeps playing (wake lock is active)
+5. Use Bluetooth media buttons to skip tracks
 
----
-
-## Future Improvements
-Possible enhancements include:
-- TLS encryption for secure communication
-- Authentication and access control
-- Command handling (private messages, user lists)
-- Message logging
-- GUI-based client
-- Improved error handling and resilience
+The UI is designed for one-handed use: big tap targets, high contrast.
 
 ---
 
-## Ethical Disclaimer
-⚠️ **This project is intended for educational and authorized use only.**
+## Keep it running in the background
 
-- It must not be used to intercept or manipulate unauthorized communications  
-- It must only be run in environments you own or have permission to use  
+Termux may get killed by Android battery optimization. Fix this once:
 
-The goal of this project is to understand networking principles, not to enable misuse.
+- **Settings → Apps → Termux → Battery → Unrestricted**
+- Or: Settings → Battery → Background app management → Termux → Don't restrict
+
+Also works via adb:
+
+```
+adb shell dumpsys deviceidle whitelist +com.termux
+```
 
 ---
 
-## Relevance
-Client–server communication is a foundational concept in:
-- Distributed systems
-- Network security
-- Real-time applications
-- Messaging platforms
-- Multiplayer games
+## Access from other devices on your network
 
-Understanding socket-level communication provides valuable insight into how higher-level networked systems are built.
+The server binds to `0.0.0.0:5000` by default, so any device on your Wi-Fi can open it:
+
+```
+http://<your-phone-ip>:5000
+```
+
+Find your phone's IP: Settings → Wi-Fi → tap your network → IP address.
+
+---
+
+## File structure
+
+```
+Phone_Music_Player/
+├── server.py          main Flask app + playback logic
+├── setup.py           first-time setup + YTMusic login
+├── requirements.txt   Python deps
+├── oauth.json         YTMusic credentials (created by setup.py)
+└── templates/
+    └── index.html     Biscuit UI
+```
+
+---
+
+## Troubleshooting
+
+**Music won't start / buffers a lot**
+yt-dlp resolves a fresh stream URL each time. If it's slow, try: `pip install -U yt-dlp`
+
+**"mpv not found"**
+```
+pkg install mpv
+```
+
+**YTMusic auth expired**
+```
+python setup.py
+```
+
+**Termux killed when screen off**
+See "Keep it running in the background" above.
+
+**Port 5000 already in use**
+Edit `server.py`, last line: change `port=5000` to `port=5001`, then open `http://127.0.0.1:5001`.
+
+---
+
+## How the auto-queue works
+
+1. On start, fetches your **liked songs** + **watch history** from YTMusic
+2. Seeds a **radio** playlist from the current track
+3. Shuffles and deduplicates into a 40-track queue
+4. As you near the end, it **automatically refills** using the current song as seed
+5. You never run out — it's infinite radio personalized to your taste
+
+---
+
+Built with: Python · Flask · yt-dlp · ytmusicapi · mpv
